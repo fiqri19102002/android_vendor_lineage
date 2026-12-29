@@ -798,6 +798,10 @@ def _unpack_archive(
         try:
             with tarfile.open(fileobj=proc.stdout, mode='r|') as tf:
                 _route_and_extract(tf)
+            # tarfile stops at the end marker. Closing the pipe before the
+            # padding after it is read can kill zstd with SIGPIPE.
+            while proc.stdout.read(COPY_CHUNK_BYTES):
+                pass
         finally:
             proc.stdout.close()
         raw_err = proc.stderr.read() if proc.stderr else b''
